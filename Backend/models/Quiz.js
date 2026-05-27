@@ -2,6 +2,16 @@ const mongoose = require("mongoose");
 
 const quizSchema = new mongoose.Schema(
   {
+    topic: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    level: {
+      type: String,
+      required: true,
+      trim: true,
+    },
     title: {
       type: String,
       required: [true, "Quiz title is required"],

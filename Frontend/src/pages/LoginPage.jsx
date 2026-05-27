@@ -3,6 +3,7 @@ import axios from 'axios';
 import './LoginPage.css';
 
 function LoginPage({ onLogin }) {
+  const [isLoginMode, setIsLoginMode] = useState(true);
   const [formData, setFormData] = useState({ username: '', email: '', password: '' });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -23,19 +24,23 @@ function LoginPage({ onLogin }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.username || !formData.email || !formData.password) {
-      setError('Please fill in all fields.');
+    if (!formData.email || !formData.password || (!isLoginMode && !formData.username)) {
+      setError('Please fill in all required fields.');
       return;
     }
     setIsLoading(true);
     setError('');
 
     try {
-      const res = await axios.post('http://localhost:3000/api/auth/register', {
-        name: formData.username,
-        email: formData.email,
-        password: formData.password,
-      });
+      const endpoint = isLoginMode 
+        ? 'http://localhost:3000/api/auth/login'
+        : 'http://localhost:3000/api/auth/register';
+        
+      const payload = isLoginMode 
+        ? { email: formData.email, password: formData.password }
+        : { name: formData.username, email: formData.email, password: formData.password };
+        
+      const res = await axios.post(endpoint, payload);
 
       if (onLogin) onLogin(res.data.user);
     } catch (err) {
@@ -86,8 +91,8 @@ function LoginPage({ onLogin }) {
         {/* Card */}
         <div className="login-card" role="region" aria-label="Login form">
           <div className="card-header">
-            <h2>Welcome back</h2>
-            <p>Sign in to continue your quiz journey</p>
+            <h2>{isLoginMode ? 'Welcome back' : 'Create an account'}</h2>
+            <p>{isLoginMode ? 'Sign in to continue your quiz journey' : 'Sign up to start your quiz journey'}</p>
           </div>
 
           {error && (
@@ -101,27 +106,29 @@ function LoginPage({ onLogin }) {
 
           <form id="login-form" onSubmit={handleSubmit} noValidate>
             {/* Username field */}
-            <div className="field-group">
-              <label htmlFor="username-input" className="field-label">Username</label>
-              <div className="field-wrapper">
-                <span className="field-icon" aria-hidden="true">
-                  <svg viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
-                  </svg>
-                </span>
-                <input
-                  id="username-input"
-                  type="text"
-                  name="username"
-                  className="field-input"
-                  placeholder="your_username"
-                  value={formData.username}
-                  onChange={handleChange}
-                  autoComplete="username"
-                  aria-required="true"
-                />
+            {!isLoginMode && (
+              <div className="field-group">
+                <label htmlFor="username-input" className="field-label">Username</label>
+                <div className="field-wrapper">
+                  <span className="field-icon" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
+                    </svg>
+                  </span>
+                  <input
+                    id="username-input"
+                    type="text"
+                    name="username"
+                    className="field-input"
+                    placeholder="your_username"
+                    value={formData.username}
+                    onChange={handleChange}
+                    autoComplete="username"
+                    aria-required={!isLoginMode}
+                  />
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Email field */}
             <div className="field-group">
@@ -203,11 +210,11 @@ function LoginPage({ onLogin }) {
               {isLoading ? (
                 <>
                   <span className="spinner" aria-hidden="true" />
-                  Signing in…
+                  {isLoginMode ? 'Signing in…' : 'Signing up…'}
                 </>
               ) : (
                 <>
-                  Sign In
+                  {isLoginMode ? 'Sign In' : 'Sign Up'}
                   <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                     <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
                   </svg>
@@ -242,8 +249,10 @@ function LoginPage({ onLogin }) {
 
           {/* Sign up link */}
           <p className="signup-text">
-            Don't have an account?{' '}
-            <a href="#" className="signup-link" tabIndex="0">Create one free →</a>
+            {isLoginMode ? "Don't have an account? " : "Already have an account? "}
+            <a href="#" className="signup-link" onClick={(e) => { e.preventDefault(); setIsLoginMode(!isLoginMode); setError(''); }} tabIndex="0">
+              {isLoginMode ? 'Create one free →' : 'Sign in here →'}
+            </a>
           </p>
         </div>
 
